@@ -41,3 +41,20 @@ jobs:
         name: playwright-report
         path: test-report/
         retention-days: 30
+
+    - name: Configure Github Pages
+      if: always()
+      uses: action/configure-page@v5
+      with:
+        enablement: true
+
+    - name: Upload Artifact for Github Pages
+      if: always()
+      uses: actions/upload-pages-artifact@v3
+      with:
+        path: test-report
+
+    - name: Deploy to Github Pages
+      if: always()
+      id: deployment
+      uses: actions/deploy-pages@v4

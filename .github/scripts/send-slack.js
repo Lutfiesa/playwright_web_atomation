@@ -6,11 +6,11 @@ function formatDuration(miliseconds) {
     const hours = Math.floor(minutes / 60);
 
     if (hours > 0) {
-        return hours + 'h ' + (minutes % 60) + 'm ' + (seconds % 60) + 's';
+        return hours + 'j ' + (minutes % 60) + 'm ' + (seconds % 60) + 'd';
     } else if (minutes > 0) {
-        return minutes + 'm ' + (seconds % 60) + 's';
+        return minutes + 'm ' + (seconds % 60) + 'd';
     } else {
-        return seconds + 's';
+        return seconds + 'd';
     }
 }
 
@@ -22,7 +22,8 @@ function getGitHubContext() {
         GITHUB_REF_NAME,
         GITHUB_SHA,
         JOB_STATUS,
-        TEST_REPORT_PATH
+        TEST_REPORT_PATH,
+        PAGES_URL
     } = process.env;
 
     if (!SLACK_WEBHOOK_URL) {
@@ -33,6 +34,14 @@ function getGitHubContext() {
     const repo = GITHUB_REPOSITORY || 'unknown/repo';
     const commitSha = (GITHUB_SHA || '000000000').substring(0, 7);
 
+    // Membentuk URL GitHub Pages otomatis berdasarkan nama repositori:
+    // Format: https://<username>.github.io/<nama-repo>/
+    const [owner, repoName] = repo.split('/');
+    const defaultPagesUrl = (owner && repoName && owner !== 'unknown')
+        ? `https://${owner.toLowerCase()}.github.io/${repoName}/`
+        : '';
+    const pagesUrl = PAGES_URL || defaultPagesUrl;
+
     return {
         webhookUrl: SLACK_WEBHOOK_URL,
         jobStatus: JOB_STATUS || 'unknown',
@@ -42,7 +51,8 @@ function getGitHubContext() {
         commitSha,
         runUrl: `https://github.com/${repo}/actions/runs/${GITHUB_RUN_ID || '0'}`,
         commitUrl: `https://github.com/${repo}/commit/${GITHUB_SHA || '000000000'}`,
-        repoPath: TEST_REPORT_PATH || 'playwright-report/report.json'
+        repoPath: TEST_REPORT_PATH || 'playwright-report/report.json',
+        pagesUrl
     };
 }
 
@@ -104,20 +114,59 @@ function buildSlackPayload(context, reportStats) {
         summary += `• Duration: ${reportStats.duration}\n`;
     }
 
+    const blocks = [
+        {
+            type: 'section',
+            text: {
+                type: 'mrkdwn',
+                text: summary
+            }
+        }
+    ];
+
+    // Tombol Interaktif (Button Elements) di Slack
+    const elements = [];
+
+    // 1. Tombol untuk langsung membuka GitHub Pages Report
+    if (context.pagesUrl) {
+        elements.push({
+            type: 'button',
+            text: {
+                type: 'plain_text',
+                text: '📊 View Playwright Report',
+                emoji: true
+            },
+            url: context.pagesUrl,
+            style: 'primary' // Tombol berwarna hijau terang
+        });
+    }
+
+    // 2. Tombol untuk melihat detail workflow di GitHub Actions
+    if (context.runUrl) {
+        elements.push({
+            type: 'button',
+            text: {
+                type: 'plain_text',
+                text: '🔍 View GitHub Run',
+                emoji: true
+            },
+            url: context.runUrl
+        });
+    }
+
+    if (elements.length > 0) {
+        blocks.push({
+            type: 'actions',
+            elements: elements
+        });
+    }
+
     return {
         text: `Playwright Test Run ${context.jobStatus.toUpperCase()} for ${context.repo}`,
         attachments: [
             {
                 color: statusColor,
-                blocks: [
-                    {
-                        type: 'section',
-                        text: {
-                            type: 'mrkdwn',
-                            text: summary
-                        }
-                    }
-                ]
+                blocks: blocks
             }
         ]
     };

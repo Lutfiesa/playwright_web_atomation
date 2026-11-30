@@ -6,11 +6,11 @@ function formatDuration(miliseconds) {
     const hours = Math.floor(minutes / 60);
 
     if (hours > 0) {
-        return hours + 'j ' + (minutes % 60) + 'm ' + (seconds % 60) + 'd';
+        return hours + 'h ' + (minutes % 60) + 'm ' + (seconds % 60) + 's';
     } else if (minutes > 0) {
-        return minutes + 'm ' + (seconds % 60) + 'd';
+        return minutes + 'm ' + (seconds % 60) + 's';
     } else {
-        return seconds + 'd';
+        return seconds + 's';
     }
 }
 

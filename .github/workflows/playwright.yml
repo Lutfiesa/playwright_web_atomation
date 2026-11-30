@@ -44,7 +44,7 @@ jobs:
 
     - name: Configure Github Pages
       if: always()
-      uses: action/configure-pages@v5
+      uses: actions/configure-pages@v5
       with:
         enablement: true
 

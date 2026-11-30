@@ -43,12 +43,25 @@ jobs:
         TIMEOUT: 30000
       run: npx playwright test
 
-    # Upload artifact laporan langsung di job test (karena filenya ada di sini)
+    # Upload artifact laporan langsung di job test
     - name: Upload Pages Artifact
       if: ${{ !cancelled() }}
       uses: actions/upload-pages-artifact@v3
       with:
         path: playwright-report/
+
+    # Kirim notifikasi Slack di job test (karena script & file laporan json ada di sini)
+    - name: Send Slack Notification
+      if: always()
+      run: node .github/scripts/send-slack.js
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        JOB_STATUS: ${{ job.status }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        GITHUB_RUN_ID: ${{ github.run_id }}
+        GITHUB_REF_NAME: ${{ github.ref_name }}
+        GITHUB_SHA: ${{ github.sha }}
+        TEST_REPORT_PATH: playwright-report/report.json
 
   deploy:
     needs: test
@@ -58,7 +71,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-    # Deploy membaca artifact "github-pages" yang sudah berhasil di-upload oleh job test
     - name: Deploy to GitHub Pages
       id: deployment
       uses: actions/deploy-pages@v4

@@ -7,6 +7,17 @@ on:
     branches: [ main, master ]
   workflow_dispatch: # Tombol manual "Run workflow" di GitHub Actions
 
+# Memberikan izin kepada GitHub Token untuk mendeploy ke GitHub Pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Menghindari beberapa deploy berjalan bersamaan
+concurrency:
+  group: 'pages'
+  cancel-in-progress: true
+
 jobs:
   test:
     timeout-minutes: 60
@@ -34,10 +45,30 @@ jobs:
         TIMEOUT: 30000
       run: npx playwright test
 
-    - name: Upload test report
+    - name: Upload test report artifact
       uses: actions/upload-artifact@v4
       if: ${{ !cancelled() }}
       with:
         name: playwright-report
         path: test-report/
         retention-days: 30
+
+  deploy-pages:
+    needs: test
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+    - name: Setup Pages
+      uses: actions/configure-pages@v5
+
+    - name: Upload Pages Artifact
+      uses: actions/upload-pages-artifact@v3
+      with:
+        path: test-report/html/
+
+    - name: Deploy to GitHub Pages
+      id: deployment
+      uses: actions/deploy-pages@v4

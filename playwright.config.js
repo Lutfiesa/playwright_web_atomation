@@ -27,8 +27,8 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: [
-    ['html', { outputFolder: `test-report/html/report-${timestamp}` }],
-    ['json', { outputFile: `test-report/json/report-${timestamp}.json` }]
+    ['html', { outputFolder: process.env.CI ? 'playwright-report' : `test-report/html/report-${timestamp}` }],
+    ['json', { outputFile: process.env.CI ? 'playwright-report/report.json' : `test-report/json/report-${timestamp}.json` }]
   ],
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
